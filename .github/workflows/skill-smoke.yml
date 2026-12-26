@@ -1,0 +1,33 @@
+name: Git and GitHub smoke test
+
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+    paths: ['.github/workflows/skill-smoke.yml']
+
+permissions: {}
+
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/git-github-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify pull request context
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test "$GITHUB_BASE_REF" = main
+          test "$GITHUB_HEAD_REF" = test/git-github-smoke
+      - name: Exercise failed-job retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]; then
+            echo 'SKILL_TEST_EXPECTED_FAILURE - simulated transient error on the first attempt'
+            exit 1
+          fi
+          test "$GITHUB_RUN_ATTEMPT" -gt 1
+          echo 'SKILL_TEST_RETRY_OK - retry completed'
